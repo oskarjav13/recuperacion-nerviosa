@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Calendario de Recuperación Nerviosa — 3 Meses</title>
+  <meta name="description" content="App simple para llevar el control diario de complejo B y ejercicios de estimulación sensitiva durante 90 días." />
+  <style>
+    :root{
+      --bg:#0b1020; --card:#131a2a; --muted:#2a3550; --text:#eaf0ff; --accent:#6ee7ff; --accent-2:#a78bfa; --ok:#34d399; --warn:#fbbf24; --danger:#f87171;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,Helvetica,Arial,sans-serif;background:linear-gradient(120deg,#0b1020,#0e1430 40%,#0b1020);color:var(--text);}
+    header{position:sticky;top:0;z-index:40;background:rgba(11,16,32,.7);backdrop-filter:blur(8px);border-bottom:1px solid #202845}
+    .wrap{max-width:1100px;margin:auto;padding:20px}
+    h1{margin:12px 0 6px;font-size:clamp(20px,2.6vw,28px);letter-spacing:.2px}
+    p.sub{margin:0 0 12px;color:#c8d4ffb3}
+
+    .controls{display:grid;gap:12px;grid-template-columns:repeat(12,1fr);align-items:end}
+    .card{background:var(--card);border:1px solid #223059;border-radius:16px;padding:14px}
+    label{display:block;font-size:12px;color:#c8d4ffcc;margin:0 0 6px}
+    input[type="date"],input[type="number"],select{width:100%;background:#0f1527;color:var(--text);border:1px solid #2a3550;border-radius:12px;padding:10px}
+    button{appearance:none;border:none;border-radius:12px;padding:10px 12px;font-weight:600;cursor:pointer;color:#081120;background:var(--accent);transition:.2s box-shadow,.2s transform}
+    button:hover{box-shadow:0 10px 22px -12px var(--accent)}
+    .btn-ghost{background:#1b243d;color:#cfe5ff;border:1px solid #2a3550}
+    .btn-alt{background:var(--accent-2)}
+    .btn-danger{background:var(--danger);color:#fff}
+
+    .grid{display:grid;gap:12px}
+    .kpis{grid-template-columns:repeat(12,1fr)}
+
+    .progress{height:12px;background:#0f1527;border:1px solid #2a3550;border-radius:999px;overflow:hidden}
+    .bar{height:100%;width:0;background:linear-gradient(90deg,var(--ok),#22d3ee);transition:width .4s ease}
+
+    .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:#c8d4ffb3}
+    .dot{width:12px;height:12px;border-radius:50%;display:inline-block;margin-right:6px}
+
+    .days{grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
+    .day{background:var(--card);border:1px solid #233054;border-radius:16px;padding:12px;display:flex;gap:12px}
+    .day h3{margin:0 0 6px;font-size:15px}
+    .muted{color:#c8d4ff80;font-size:12px}
+    .checks{display:grid;gap:8px}
+    .row{display:flex;align-items:center;gap:10px}
+    .row input[type="checkbox"]{width:18px;height:18px}
+    textarea{width:100%;min-height:48px;resize:vertical;background:#0f1527;border:1px solid #2a3550;border-radius:12px;color:var(--text);padding:8px}
+
+    footer{color:#aab8ff80;text-align:center;padding:28px 0}
+
+    @media (max-width:760px){
+      .controls{grid-template-columns:1fr}
+      .kpis{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>Calendario de Recuperación Nerviosa (90 días)</h1>
+      <p class="sub">Control diario de <strong>Complejo B</strong> y <strong>estimulación sensitiva</strong>. Tus datos se guardan automáticamente en este navegador.</p>
+      <div class="controls grid">
+        <div class="card" style="grid-column:span 3">
+          <label for="start">Fecha de inicio</label>
+          <input id="start" type="date" />
+        </div>
+        <div class="card" style="grid-column:span 2">
+          <label for="duration">Duración (días)</label>
+          <input id="duration" type="number" min="7" max="180" value="90" />
+        </div>
+        <div class="card" style="grid-column:span 7;display:flex;gap:8px;align-items:end;justify-content:flex-end">
+          <button id="regen" title="Regenerar calendario">Regenerar</button>
+          <button id="exportCsv" class="btn-ghost" title="Exportar a CSV">Exportar CSV</button>
+          <button id="exportJson" class="btn-ghost" title="Exportar a JSON">Exportar JSON</button>
+          <label class="btn-ghost" style="display:inline-flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer" title="Importar desde JSON">
+            <input id="importJson" type="file" accept="application/json" hidden />
+            Importar JSON
+          </label>
+          <button id="print" class="btn-alt" title="Imprimir o guardar PDF">Imprimir</button>
+          <button id="reset" class="btn-danger" title="Borrar todos los datos">Reset</button>
+        </div>
+      </div>
+
+      <div class="grid kpis" style="margin-top:12px">
+        <div class="card" style="grid-column:span 12">
+          <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+            <div style="min-width:220px">
+              <div class="muted">Progreso total</div>
+              <div class="progress"><div class="bar" id="progressBar"></div></div>
+            </div>
+            <div class="legend">
+              <span><span class="dot" style="background:var(--ok)"></span>Suplemento</span>
+              <span><span class="dot" style="background:var(--accent)"></span>Sensitivo AM</span>
+              <span><span class="dot" style="background:var(--accent-2)"></span>Sensitivo PM</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap" style="padding-top:16px">
+    <div id="days" class="grid days"></div>
+  </main>
+
+  <footer>
+    Hecho para seguimiento personal. No reemplaza consejo médico. — © <span id="year"></span>
+  </footer>
+
+  <template id="dayTemplate">
+    <div class="day">
+      <div style="flex:1">
+        <h3> Día <span class="idx"></span> · <span class="date"></span></h3>
+        <div class="muted">Marca lo que completaste y escribe observaciones breves.</div>
+        <div class="checks" style="margin-top:10px">
+          <label class="row"><input type="checkbox" class="c-sup" />💊 Complejo B (mañana)</label>
+          <label class="row"><input type="checkbox" class="c-am" />🔵 Estimulación sensitiva (AM)</label>
+          <label class="row"><input type="checkbox" class="c-pm" />🔵 Estimulación sensitiva (PM)</label>
+        </div>
+        <div style="margin-top:8px">
+          <label>Observaciones</label>
+          <textarea class="obs" placeholder="Ej.: menos adormecimiento, hormigueo leve, más sensibilidad al frío…"></textarea>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <script>
+    const $ = (s, el=document) => el.querySelector(s);
+    const $$ = (s, el=document) => Array.from(el.querySelectorAll(s));
+
+    const state = {
+      key(){
+        const start = $('#start').value || todayISO();
+        const dur = parseInt($('#duration').value||'90',10);
+        return `nervecal:v1:${start}:${dur}`;
+      },
+      data: { start: todayISO(), duration: 90, days: [] }
+    };
+
+    function todayISO(){
+      const d = new Date();
+      d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+      return d.toISOString().slice(0,10);
+    }
+
+    function fmtDate(date){
+      return new Intl.DateTimeFormat('es-CO',{weekday:'short',day:'2-digit',month:'short',year:'numeric'}).format(date);
+    }
+
+    function load(){
+      // try load last used key
+      const lastKey = localStorage.getItem('nervecal:lastkey');
+      if(lastKey){
+        const raw = localStorage.getItem(lastKey);
+        if(raw){ try{ state.data = JSON.parse(raw); }catch(_){} }
+      }
+      // ensure inputs reflect state
+      $('#start').value = state.data.start || todayISO();
+      $('#duration').value = state.data.duration || 90;
+    }
+
+    function save(){
+      const key = state.key();
+      localStorage.setItem(key, JSON.stringify(state.data));
+      localStorage.setItem('nervecal:lastkey', key);
+      updateProgress();
+    }
+
+    function generate(){
+      const startISO = $('#start').value || todayISO();
+      const duration = Math.max(7, Math.min(180, parseInt($('#duration').value||'90',10)));
+      state.data.start = startISO; state.data.duration = duration;
+      state.data.days = Array.from({length: duration}, (_,i) => ({
+        sup:false, am:false, pm:false, obs:''
+      }));
+      renderDays();
+      save();
+    }
+
+    function renderDays(){
+      const root = $('#days');
+      root.innerHTML = '';
+      const t = $('#dayTemplate');
+      const start = new Date(state.data.start + 'T00:00:00');
+      for(let i=0;i<state.data.duration;i++){
+        const clone = t.content.cloneNode(true);
+        const date = new Date(start); date.setDate(start.getDate()+i);
+        $('.idx', clone).textContent = i+1;
+        $('.date', clone).textContent = fmtDate(date);
+        const cSup = $('.c-sup', clone);
+        const cAm  = $('.c-am', clone);
+        const cPm  = $('.c-pm', clone);
+        const obs  = $('.obs', clone);
+        // restore
+        const d = state.data.days[i] || {sup:false,am:false,pm:false,obs:''};
+        cSup.checked = d.sup; cAm.checked = d.am; cPm.checked = d.pm; obs.value = d.obs;
+        // listeners
+        cSup.addEventListener('change', ()=>{ d.sup = cSup.checked; save(); });
+        cAm.addEventListener('change', ()=>{ d.am  = cAm.checked;  save(); });
+        cPm.addEventListener('change', ()=>{ d.pm  = cPm.checked;  save(); });
+        obs.addEventListener('input', ()=>{ d.obs = obs.value; save(); });
+        root.appendChild(clone);
+      }
+      updateProgress();
+    }
+
+    function updateProgress(){
+      const {days} = state.data;
+      const totalChecks = days.length * 3;
+      const done = days.reduce((acc,d)=>acc + (d.sup?1:0) + (d.am?1:0) + (d.pm?1:0), 0);
+      const pct = totalChecks? Math.round((done/totalChecks)*100) : 0;
+      $('#progressBar').style.width = pct+'%';
+      $('#progressBar').title = pct + '% completado';
+    }
+
+    function toCSV(){
+      const lines = [];
+      lines.push(['Dia','Fecha','Suplemento','Sensitivo AM','Sensitivo PM','Observaciones'].join(','));
+      const start = new Date(state.data.start + 'T00:00:00');
+      for(let i=0;i<state.data.duration;i++){
+        const date = new Date(start); date.setDate(start.getDate()+i);
+        const d = state.data.days[i] || {};
+        lines.push([
+          i+1,
+          date.toISOString().slice(0,10),
+          d.sup?'1':'0',
+          d.am?'1':'0',
+          d.pm?'1':'0',
+          '"'+(d.obs||'').replace(/"/g,'""')+'"'
+        ].join(','));
+      }
+      return lines.join('\n');
+    }
+
+    function download(filename, text){
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([text],{type:'text/plain'}));
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function importJSON(file){
+      const reader = new FileReader();
+      reader.onload = () => {
+        try{
+          const obj = JSON.parse(reader.result);
+          if(!obj || !obj.start || !obj.duration || !Array.isArray(obj.days)) throw new Error('Formato inválido');
+          state.data = obj;
+          $('#start').value = obj.start;
+          $('#duration').value = obj.duration;
+          renderDays();
+          save();
+          alert('Datos importados correctamente.');
+        }catch(e){
+          alert('No se pudo importar: ' + e.message);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // Events
+    window.addEventListener('DOMContentLoaded', ()=>{
+      $('#year').textContent = new Date().getFullYear();
+      // default start = hoy
+      $('#start').value = todayISO();
+      load();
+      if(!state.data.days || !state.data.days.length){
+        generate();
+      }else{
+        renderDays();
+      }
+
+      $('#regen').addEventListener('click', generate);
+      $('#start').addEventListener('change', generate);
+      $('#duration').addEventListener('change', generate);
+      $('#print').addEventListener('click', ()=>window.print());
+      $('#reset').addEventListener('click', ()=>{
+        if(confirm('Esto borrará todos los datos guardados de este calendario. ¿Continuar?')){
+          const key = state.key();
+          localStorage.removeItem(key);
+          state.data = { start: $('#start').value || todayISO(), duration: parseInt($('#duration').value||'90',10), days: [] };
+          generate();
+        }
+      });
+      $('#exportCsv').addEventListener('click', ()=>{
+        const name = `calendario_recuperacion_${state.data.start}_${state.data.duration}d.csv`;
+        download(name, toCSV());
+      });
+      $('#exportJson').addEventListener('click', ()=>{
+        const name = `calendario_recuperacion_${state.data.start}_${state.data.duration}d.json`;
+        download(name, JSON.stringify(state.data, null, 2));
+      });
+      $('#importJson').addEventListener('change', (e)=>{
+        const f = e.target.files?.[0];
+        if(f) importJSON(f);
+        e.target.value = '';
+      });
+    });
+  </script>
+</body>
+</html>
